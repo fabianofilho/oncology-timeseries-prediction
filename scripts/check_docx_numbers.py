@@ -72,6 +72,9 @@ def main() -> None:
     esperar("pontos da serie completa", str(co["pontos_serie_completa"]))
     esperar("pontos da serie de treino", str(co["pontos_serie_treino"]))
     esperar("media mensal", f"{int(co['media_mensal']):,}")
+    from build_csp_submission import media_meses_previstos, pct_ocorrencia_sobre_residencia
+    esperar("media dos meses previstos", f"{round(media_meses_previstos()):,}")
+    esperar("ocorrencia acima de residencia", f"{pct_ocorrencia_sobre_residencia(v['conferencia_tabnet'])}%")
     esperar("minimo mensal", f"{co['minimo_mensal']:,}")
     esperar("maximo mensal", f"{co['maximo_mensal']:,}")
     esperar("janelas de rolling origin", str(ba["n_janelas"]))
