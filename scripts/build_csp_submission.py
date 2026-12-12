@@ -541,6 +541,31 @@ def serie_inteira_frase() -> str:
     )
 
 
+PREVISOES_AGREGADO = ROOT / "results" / "benchmark_onco_SP_2010_2019_predictions.csv"
+
+
+def media_meses_previstos(caminho: Path = PREVISOES_AGREGADO, modelo: str = "sarima") -> float:
+    """Media do valor observado nos meses previstos do backtest (2015-2019, 330 previsoes).
+
+    E a base certa para traduzir o MAE em proporcao: o MAE e medido nesses meses, nao na
+    serie inteira (4.413) nem em 2010-2019 (4.251).
+    """
+    import csv
+    with caminho.open(encoding="utf-8") as fh:
+        ys = [float(l["y_true"]) for l in csv.DictReader(fh) if l["model"] == modelo]
+    return sum(ys) / len(ys)
+
+
+def pct_ocorrencia_sobre_residencia(cross: dict) -> float:
+    """Quanto a visao por ocorrencia fica acima da de residencia, com residencia como base.
+
+    O `dif_pct_vs_ocorrencia` do JSON usa ocorrencia como base (1,74%); a frase do texto diz
+    "X% higher" que residencia, entao a base tem de ser residencia (1,77%).
+    """
+    res, oc = cross["total_tabnet_residencia"], cross["total_tabnet_ocorrencia"]
+    return round(100 * (oc - res) / res, 2)
+
+
 def pd_read_csv_len(caminho: Path) -> int:
     """Numero de janelas distintas num CSV de previsoes, sem depender do pandas."""
     import csv
@@ -619,7 +644,7 @@ def build_texto(v: dict, autoria: dict | None = None) -> tuple[Document, int]:
         "Age-standardised cancer mortality rates in Brazil stayed broadly stable from 1990 to "
         "2015 in Global Burden of Disease estimates [@guerra2017], so the growth in the number "
         "of cancer deaths reflects population growth and ageing more than rising risk. "
-        "Projections published in this journal, using age-period-cohort models over five-year "
+        "Projections, using age-period-cohort models over five-year "
         "periods, anticipate more prostate and lung cancer deaths in Brazil even where "
         "age-adjusted rates fall [@jerezroig2014,@reis2026]. Those projections feed decisions "
         "about oncology capacity, screening and palliative care provision over decades; "
@@ -699,7 +724,7 @@ def build_texto(v: dict, autoria: dict | None = None) -> tuple[Document, int]:
         f"all {cross['anos_conferidos']} years, with a difference of zero and a total of "
         f"{n(cross['total_tabnet_residencia'])} in both. The deaths-by-occurrence view of the "
         f"same query returns {n(cross['total_tabnet_ocorrencia'])}, "
-        f"{abs(cross['dif_pct_vs_ocorrencia'])}% higher, which is the expected gap between two "
+        f"{pct_ocorrencia_sobre_residencia(cross)}% higher, which is the expected gap between two "
         f"different population definitions and not a discrepancy in extraction.",
     )
 
@@ -829,7 +854,7 @@ def build_texto(v: dict, autoria: dict | None = None) -> tuple[Document, int]:
         f"{100 * (1 - ci['sarima']['point'] / ci['seasonal_naive']['point']):.0f}% relative to "
         f"the seasonal naive baseline. In absolute terms the errors are small: an sMAPE of "
         f"{n(ci['sarima']['point'], 2)}% corresponds to roughly {n(met['sarima']['mae'])} deaths "
-        f"in a month averaging {n(co['media_mensal'])}.",
+        f"in a month averaging {n(media_meses_previstos())}.",
     )
     body(
         doc,
