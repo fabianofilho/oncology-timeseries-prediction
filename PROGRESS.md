@@ -1,5 +1,7 @@
 # PROGRESS, OPT (Oncology Prediction Timeseries)
 
+Estado vivo e próximos passos migraram para TODO.md; este arquivo é o registro histórico.
+
 Última atualização: 2026-10-05, fim da sessão. Commit de referência: `db841d5`.
 
 Medir se modelos de forecasting preveem mortalidade mensal por neoplasia maligna (CID-10
