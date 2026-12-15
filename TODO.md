@@ -13,7 +13,7 @@ Previsão de mortalidade mensal por neoplasia maligna (SIM/DataSUS, SP) com 7 mo
 
 ### EM PROGRESSO (parado aqui, para retomar)
 - [ ] **Revisão da CSP.** Na primeira revisão, rodar `make paper` de novo para o texto citar o commit público e pôr o DOI do Zenodo no texto e na carta de resposta (PROGRESS.md, seção EM PROGRESSO). Resultados da simulação LAB-237 (piloto de 20 réplicas e extensão para 50) ainda não lidos (PROGRESS.md, 2026-10-24).
-  - **Como retomar:** `cd ~/Projetos/lab/oncology-timeseries-prediction && git log --oneline -5 && sed -n 245,300p PROGRESS.md`. Lembrete do PROGRESS.md: `make paper` não roda numa máquina nova sem antes `make extract-sim`.
+  - **Como retomar:** na raiz do repositório, `git log --oneline -5 && sed -n 245,300p PROGRESS.md`. Lembrete do PROGRESS.md: `make paper` não roda numa máquina nova sem antes `make extract-sim`.
 
 ### PROXIMOS PASSOS NA ORDEM
 - [ ] **Confirmar as 4 figuras no Drive** (as 3 do artigo e a da Comunicação Breve), item 0 dos próximos passos do PROGRESS.md. Não foi conferido se já foi feito (a conferir).
