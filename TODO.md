@@ -1,6 +1,6 @@
 # TODO, OPT (Oncology Prediction Timeseries)
 
-Previsão de mortalidade mensal por neoplasia maligna (SIM/DataSUS, SP) com 7 modelos. Submetido aos Cadernos de Saúde Pública (CSP 2707/26), repositório público com DOI no Zenodo. Estado fino tirado do PROGRESS.md em 2026-12-15. Detalhe e histórico em PROGRESS.md.
+Previsão de mortalidade mensal por neoplasia maligna (SIM/DataSUS, SP) com 7 modelos. Processo nos Cadernos de Saúde Pública (CSP 2707/26) encerrado sem aceite em 19/11/2026; em escolha de nova revista. Repositório público com DOI no Zenodo. Atualizado em 2026-12-22. Detalhe e histórico em PROGRESS.md.
 
 ---
 
@@ -10,14 +10,17 @@ Previsão de mortalidade mensal por neoplasia maligna (SIM/DataSUS, SP) com 7 mo
 - [x] **Submissão à CSP e repositório público** (24/10/2026, tag `csp-submissao-v1` no commit `c944bd3`).
 - [x] **DOI no Zenodo** (24/10/2026, release `csp-submissao-v1`, DOI 10.5281/zenodo.23621140).
 - [x] **Três ajustes do Victor no texto da CSP** (12/12/2026, PR #7, commit `fd9175e`).
+- [x] **Registro do Zenodo corrigido** (21/12/2026): título do trabalho, três autores com ORCID e licença MIT, mesmo DOI. Nome do Fabiano alinhado no `.zenodo.json` e no `paper/autoria.json` (PR #9, commit `5fc5b1f`).
 
 ### EM PROGRESSO (parado aqui, para retomar)
-- [ ] **Revisão da CSP.** Na primeira revisão, rodar `make paper` de novo para o texto citar o commit público e pôr o DOI do Zenodo no texto e na carta de resposta (PROGRESS.md, seção EM PROGRESSO). Resultados da simulação LAB-237 (piloto de 20 réplicas e extensão para 50) ainda não lidos (PROGRESS.md, 2026-10-24).
-  - **Como retomar:** na raiz do repositório, `git log --oneline -5 && sed -n 245,300p PROGRESS.md`. Lembrete do PROGRESS.md: `make paper` não roda numa máquina nova sem antes `make extract-sim`.
+- [ ] **Escolher a nova revista.** Depende do ok dos coautores. Com a revista definida, gravar as regras dela em `paper/revista.md` (ainda não existe).
+  - **Como retomar:** na raiz do repositório, `git log --oneline -5 && sed -n 248,295p PROGRESS.md`. Lembrete do PROGRESS.md: `make paper` não roda numa máquina nova sem antes `make extract-sim`.
 
 ### PROXIMOS PASSOS NA ORDEM
+- [ ] **Rever a análise estatística antes de submeter de novo.** Declarar o critério antes de rodar, como nas análises anteriores. Os pontos a rever ficam no painel privado dos papers.
+- [ ] **Adaptar o pacote à nova revista**: hoje `scripts/build_csp_submission.py` segue os limites da CSP. No novo texto, citar o commit público (rodar `make paper`) e o DOI 10.5281/zenodo.23621140.
 - [ ] **Confirmar as 4 figuras no Drive** (as 3 do artigo e a da Comunicação Breve), item 0 dos próximos passos do PROGRESS.md. Não foi conferido se já foi feito (a conferir).
-- [ ] **Ler os resultados da simulação LAB-237**: `results/simulacao/` e o log da fila de 50 réplicas citado no PROGRESS.md (2026-10-24).
+- [ ] **Ler os resultados da simulação LAB-237**: a extensão para 50 réplicas terminou em 23/10/2026, às 22h35 (`results/simulacao/fila50.log`, só na máquina que rodou). Não há registro de leitura.
 - [ ] **Comunicação Breve sobre pulmão por sexo (LAB-182)**: depois do artigo principal; regerar com `python scripts/build_sexo_cb.py` (PROGRESS.md, "Fora do manuscrito atual, sem prazo").
 
 ---
@@ -29,5 +32,6 @@ Previsão de mortalidade mensal por neoplasia maligna (SIM/DataSUS, SP) com 7 mo
 - Pacote de trabalho no Google Drive: Meu Drive, Labs, Oncology Time Series.
 
 ## HISTORICO
+- 2026-12-22: o item "Revisão da CSP" (rodar `make paper` e pôr o DOI na carta de resposta) saiu de EM PROGRESSO porque o processo foi encerrado em 19/11/2026. O que ainda vale dele passou para "Adaptar o pacote à nova revista".
 - 2026-12-15: TODO.md criado a partir do PROGRESS.md. Os itens 1 (5 `[PENDING]` de autoria) e 3 (submissão) dos "PRÓXIMOS PASSOS NA ORDEM" do PROGRESS.md ficaram obsoletos: a autoria foi fechada em 23/10 e a submissão saiu em 24/10. O item 2 (revisões humanas antes de submeter) também ficou para trás. O texto original segue no PROGRESS.md.
 - Linha 356 do PROGRESS.md ("branch, PR e merge squash na hora"): descreve o fluxo real e é tema do Lote G da auditoria; não foi alterada aqui.
