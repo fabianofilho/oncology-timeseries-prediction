@@ -11,6 +11,7 @@ Previsão de mortalidade mensal por neoplasia maligna (SIM/DataSUS, SP) com 7 mo
 - [x] **DOI no Zenodo** (24/10/2026, release `csp-submissao-v1`, DOI 10.5281/zenodo.23621140).
 - [x] **Três ajustes do Victor no texto da CSP** (12/12/2026, PR #7, commit `fd9175e`).
 - [x] **Registro do Zenodo corrigido** (21/12/2026): título do trabalho, três autores com ORCID e licença MIT, mesmo DOI. Nome do Fabiano alinhado no `.zenodo.json` e no `paper/autoria.json` (PR #9, commit `5fc5b1f`).
+- [x] **Leitura da simulação LAB-237** (22/12/2026): 14 níveis completos, sem falha de modelo. Resultado e limites no comentário de 22/12 da issue.
 
 ### EM PROGRESSO (parado aqui, para retomar)
 - [ ] **Escolher a nova revista.** Depende do ok dos coautores. Com a revista definida, gravar as regras dela em `paper/revista.md` (ainda não existe).
@@ -20,7 +21,7 @@ Previsão de mortalidade mensal por neoplasia maligna (SIM/DataSUS, SP) com 7 mo
 - [ ] **Rever a análise estatística antes de submeter de novo.** Declarar o critério antes de rodar, como nas análises anteriores. Os pontos a rever ficam no painel privado dos papers.
 - [ ] **Adaptar o pacote à nova revista**: hoje `scripts/build_csp_submission.py` segue os limites da CSP. No novo texto, citar o commit público (rodar `make paper`) e o DOI 10.5281/zenodo.23621140.
 - [ ] **Confirmar as 4 figuras no Drive** (as 3 do artigo e a da Comunicação Breve), item 0 dos próximos passos do PROGRESS.md. Não foi conferido se já foi feito (a conferir).
-- [ ] **Ler os resultados da simulação LAB-237**: a extensão para 50 réplicas terminou em 23/10/2026, às 22h35 (`results/simulacao/fila50.log`, só na máquina que rodou). Não há registro de leitura.
+- [ ] **Decidir o artigo da simulação (LAB-237)**: rever o critério de comparação, repetir o protocolo em cardiovascular e dengue e combinar com os coautores antes de escrever.
 - [ ] **Comunicação Breve sobre pulmão por sexo (LAB-182)**: depois do artigo principal; regerar com `python scripts/build_sexo_cb.py` (PROGRESS.md, "Fora do manuscrito atual, sem prazo").
 
 ---
