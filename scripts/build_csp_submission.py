@@ -81,7 +81,7 @@ SITES = ["pulmao", "colorretal", "mama", "prostata"]
 # Cortar aqui e a unica coisa a mudar se a escolha for outra.
 ILUSTRACOES = {
     "Table 1": "benchmark principal com IC (era Tabela 2)",
-    "Table 2": "vereditos do criterio pre-declarado (era Tabela 3)",
+    "Table 2": "os 21 pares pelas duas regras, inicial e revisada (era Tabela 3)",
     "Figure 1": "serie e tendencia extrapolada (era Figura 1)",
     "Figure 2": "teto de extrapolacao do boosting (era Figura 3)",
     "Figure 3": "sitios e ruido de contagem (era Figura 4)",
@@ -122,6 +122,10 @@ REFERENCES = {
     "1995; 13:253-63.",
     "harvey1997": "Harvey D, Leybourne S, Newbold P. Testing the equality of prediction mean "
     "squared errors. Int J Forecast 1997; 13:281-91.",
+    "lazarus2018": "Lazarus E, Lewis DJ, Stock JH, Watson MW. HAR inference: recommendations for "
+    "practice. J Bus Econ Stat 2018; 36:541-59.",
+    "holm1979": "Holm S. A simple sequentially rejective multiple test procedure. Scand J Stat "
+    "1979; 6:65-70.",
     "hyndman2006": "Hyndman RJ, Koehler AB. Another look at measures of forecast accuracy. "
     "Int J Forecast 2006; 22:679-88.",
     "taylor2018": "Taylor SJ, Letham B. Forecasting at scale. Am Stat 2018; 72:37-45.",
@@ -445,14 +449,15 @@ def resumos(v: dict) -> list[tuple[str, str, str, str]]:
     n_obitos, n_meses = n(co["obitos_por_cancer"]), co["pontos_serie_completa"]
     n_treino, n_jan = co["pontos_serie_treino"], ba["n_janelas"]
     n_prev = ba["n_previsoes_por_modelo"]
-    n_conf, n_par = crit["pares_confirmados"], crit["pares_total"]
+    g = grupos_revisados(v)
+    n_conf, n_par = len(g["confirmados"]), crit["pares_total"]
     pct_acima = ext["_observacoes_acima_do_max_treino"]["pct"]
 
     en = (
         f"Forecasts of cancer mortality inform health service planning, yet forecasting studies "
         f"rarely test whether a fitted model outperforms a trivial comparator, and rarely report "
         f"whether an observed difference between models survives a measure of uncertainty. This "
-        f"methodological study proposes a pre-specified protocol for such comparisons, with "
+        f"methodological study proposes a protocol for such comparisons, with "
         f"cancer mortality as the test case. We "
         f"extracted from the Mortality Information System all deaths from malignant neoplasms "
         f"among residents of São Paulo State between {co['anos'][0]} and "
@@ -460,17 +465,16 @@ def resumos(v: dict) -> list[tuple[str, str, str, str]]:
         f"matched the official figures exactly. Because the pandemic is a "
         f"structural break, model fitting was restricted to the {n_treino} months of "
         f"2010-2019. We compared seven forecasting methods under one rolling-origin protocol, with "
-        f"{n_jan} windows and {n_prev} forecasts each, and measured uncertainty by resampling "
-        f"whole windows. Before inspecting any results, we specified that a difference between two models "
-        f"would count as confirmed only if the confidence interval excluded zero and the horizon-wise test also "
-        f"detected it. The classical seasonal model had the lowest percentage error, "
-        f"{sa['point']:.2f}%. Based on the criterion, {n_conf} of the {n_par} pairwise comparisons "
-        f"between models were confirmed, forming two groups rather than a ranking: "
-        f"no difference was confirmed within the group that captures the structure of the series "
-        f"or within the group that does not, while every comparison between the two groups was "
-        f"confirmed. Boosted "
-        f"trees did not beat the trivial "
-        f"comparator because they cannot extrapolate beyond the observed historical maximum, "
+        f"{n_jan} windows and {n_prev} forecasts each. Differences between models were tested with a "
+        f"method that accounts for overlapping windows and for multiple comparisons, which replaced, "
+        f"after the initial results were known, a rule that ignored both. "
+        f"The classical seasonal model had the lowest percentage error, "
+        f"{sa['point']:.2f}%. In total, {n_conf} of the {n_par} pairwise comparisons "
+        f"between models were confirmed, all of them between the group that captures the structure "
+        f"of the series and the group that does not, and no difference was confirmed within either "
+        f"group. Boosted "
+        f"trees were not shown to beat the trivial "
+        f"comparator, as they cannot extrapolate beyond the observed historical maximum, "
         f"which {pct_acima}% of test observations exceeded. Ultimately, no single model can be "
         f"declared best, underscoring that point-error rankings alone are insufficient."
     )
@@ -483,39 +487,49 @@ def resumos(v: dict) -> list[tuple[str, str, str, str]]:
 GRUPO_DE_BAIXO = {"linear_trend", "catboost", "xgboost", "seasonal_naive"}
 
 
+def modelos_do_par(x: dict) -> tuple[str, str]:
+    a, b = x["par"].split("_menos_")
+    return a, b
+
+
+def entre_grupos(x: dict) -> bool:
+    return len(set(modelos_do_par(x)) & GRUPO_DE_BAIXO) == 1
+
+
+def grupos_revisados(v: dict) -> dict:
+    """Pares pela regra revisada. O texto diz que tudo que se confirma cruza os grupos."""
+    ps = v["criterio_revisado"]["pares"]
+    conf = [x for x in ps if x["veredito"] == "confirmado"]
+    fora = [x for x in ps if entre_grupos(x) and x["veredito"] != "confirmado"]
+    if not all(entre_grupos(x) for x in conf):
+        raise ValueError("diferenca confirmada dentro de um grupo: reescrever o texto")
+    if {modelos_do_par(x)[1] for x in fora} != {"seasonal_naive"} or len(fora) != 2:
+        raise ValueError("pares entre grupos nao confirmados mudaram: reescrever o texto")
+    return {"confirmados": conf, "entre": sum(entre_grupos(x) for x in ps), "fora": fora}
+
+
+def faixa_sim(v: dict, regra: str) -> str:
+    x = [c[regra] for c in v["criterio_revisado"]["simulacao"]["cenarios"]]
+    return f"{100 * min(x):.0f}% to {100 * max(x):.0f}%"
+
+
 def carrega_reproducao() -> dict | None:
     """Reproducao em outra maquina (scripts/compare_reproduction.py), se existir."""
     p = ROOT / "results" / "reproducao_benchmark.json"
     return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
 
 
-def serie_inteira_frase() -> str:
-    """Frase das Limitacoes sobre a sensibilidade com a serie inteira (LAB-204).
-
-    Lida de results/criterion_verdict_2010_2023_full.json. So cobre o resultado medido
-    (entre grupos todos confirmados, um modelo do grupo de cima se separando dos outros
-    dois, que seguem empatados); outro resultado derruba o build.
-    """
-    p = ROOT / "results" / "criterion_verdict_2010_2023_full.json"
-    if not p.exists():
-        return ""
-    cima = {"sarima", "timesfm", "prophet"}
-    pares = {frozenset(x["par"].split("_menos_")): x
-             for x in json.loads(p.read_text(encoding="utf-8"))["pares"]}
-    entre = [k for k in pares if len(k & cima) == 1]
-    dentro = [k for k in pares if k <= cima]
-    sep = [k for k in dentro if pares[k]["confirmado"]]
-    emp = [k for k in dentro if not pares[k]["confirmado"]]
-    isolado = set.intersection(*(set(k) for k in sep)) if len(sep) == 2 else set()
-    if not (all(pares[k]["confirmado"] for k in entre) and len(isolado) == 1 and len(emp) == 1):
+def serie_inteira_frase(v: dict) -> str:
+    """Frase das Limitacoes sobre a sensibilidade com a serie inteira (LAB-204), regra revisada."""
+    rev = v["criterio_revisado"]
+    ps = rev["pares_serie_inteira"]
+    conf = [x for x in ps if x["veredito"] == "confirmado"]
+    if not all(entre_grupos(x) for x in conf):
         raise ValueError("sensibilidade com a serie inteira mudou de padrao: reescrever a frase")
-    sozinho = LABEL[isolado.pop()]
-    a, b = sorted((LABEL[x] for x in emp[0]))
-    serie = pd_read_csv_len(ROOT / "results" / "benchmark_onco_SP_2010_2023_full_predictions.csv")
     return (
         f"Rerunning the same protocol on the whole 2010-2023 series with the pandemic left "
-        f"untreated ({serie} windows) kept every between-group comparison confirmed, but "
-        f"separated {sozinho} from {a} and {b}, which remained tied. "
+        f"untreated ({rev['janelas_serie_inteira']} windows) confirmed only {len(conf)} of the "
+        f"{len(ps)} comparisons, all of them between the two groups. "
     )
 
 
@@ -544,14 +558,7 @@ def pct_ocorrencia_sobre_residencia(cross: dict) -> float:
     return round(100 * (oc - res) / res, 2)
 
 
-def pd_read_csv_len(caminho: Path) -> int:
-    """Numero de janelas distintas num CSV de previsoes, sem depender do pandas."""
-    import csv
-    with caminho.open(encoding="utf-8") as fh:
-        return len({linha["window"] for linha in csv.DictReader(fh)})
-
-
-def reproducao_frase(rp: dict) -> str:
+def reproducao_frase(rp: dict, rev: dict) -> str:
     """Frase das Limitacoes sobre a reproducao em outra maquina, lida do JSON."""
     x = rp["modelos"]["xgboost"]
     outros = math.ceil(rp["max_abs_dif_smape_sem_xgboost"] * 1000) / 1000
@@ -561,18 +568,9 @@ def reproducao_frase(rp: dict) -> str:
         f"{x['smape_reproduzido']:.2f}%, while the other six models reproduced to within "
         f"{outros:.3f} percentage points. "
     )
-    muda = rp["pares_que_mudam"]
-    if not muda:
-        return texto + "No verdict changed. "
-    if len(muda) == 1 and sorted(muda[0]["par"]) == ["linear_trend", "xgboost"]:
-        p = muda[0]
-        pub, rep = p["dm_publicado"].split("/"), p["dm_reproduzido"].split("/")
-        return texto + (
-            f"This moved one verdict: linear trend against XGBoost, which failed the "
-            f"horizon-wise condition in the reported run ({pub[0]} of {pub[1]} horizons), met "
-            f"it on the second machine ({rep[0]} of {rep[1]}). "
-        )
-    raise ValueError("mais de um veredito muda na reproducao: reescrever a frase a mao")
+    if rev["reproducao"]["mudam"]:
+        raise ValueError("veredito revisado muda na reproducao: reescrever a frase")
+    return texto + "No verdict under the revised criterion changed. "
 
 
 def build_texto(v: dict, autoria: dict | None = None) -> tuple[Document, int]:
@@ -580,6 +578,7 @@ def build_texto(v: dict, autoria: dict | None = None) -> tuple[Document, int]:
     co, ba = v["coorte"], v["benchmark_agregado"]
     ci, met, crit = ba["ci_smape"], ba["metricas"], ba["criterio"]
     ext, tend, sit, reg = v["extrapolacao"], v["tendencia_pre_pandemia"], v["sitios"], v["teste_regime"]
+    rev, g = v["criterio_revisado"], grupos_revisados(v)
     rm = reg["por_modelo"]
     cross = v["conferencia_tabnet"]
     itv = v["intervalos"]
@@ -659,8 +658,8 @@ def build_texto(v: dict, autoria: dict | None = None) -> tuple[Document, int]:
         doc,
         "We compared seven forecasters of monthly cancer mortality in São Paulo State under a "
         "single rolling-origin protocol, including two deliberately trivial baselines, with "
-        "uncertainty measured by block bootstrap and a criterion for a confirmed difference "
-        "declared before any result was inspected. We additionally tested whether the accuracy "
+        "a criterion for a confirmed difference that accounts for overlapping windows and "
+        "multiple comparisons. We additionally tested whether the accuracy "
         "observed on the aggregate series survives stratification by tumour site, and how each "
         "model behaves when the data-generating regime shifts.",
     )
@@ -753,20 +752,26 @@ def build_texto(v: dict, autoria: dict | None = None) -> tuple[Document, int]:
     )
     body(
         doc,
-        f"Forecasts from the same origin are dependent across horizons, so we resampled whole "
-        f"windows rather than individual forecasts: each replicate drew, with replacement, "
-        f"{ba['n_janelas']} windows of {ba['horizonte']} monthly forecasts each. We drew "
-        f"B = {int(ci['sarima']['B']):,} bootstrap replicates with a fixed seed and the same resampled windows for every model "
-        f"within each replicate. We additionally applied the Diebold-Mariano test [@diebold1995] at each horizon with "
-        f"the Harvey small-sample correction [@harvey1997]. We declared, before running the benchmark and "
-        f"before any result was inspected, that an improvement counts as confirmed only if the "
-        f"95% confidence interval (95%CI) of the sMAPE difference excludes zero AND the "
-        f"Diebold-Mariano p value falls below {crit['alpha']} in at least "
-        f"{crit['min_horizontes']} of the {ba['horizonte']} horizons. The two conditions test "
-        f"different things: the bootstrap asks whether the average difference is "
-        f"distinguishable from zero; the horizon-wise test asks whether it persists across the "
-        f"horizon or comes from a single point. We stated in advance that if no model passed, "
-        f"the finding would be that the models tie.",
+        f"Forecasts from the same origin are dependent across horizons, and neighbouring windows "
+        f"share up to {ba['horizonte'] - 1} of their {ba['horizonte']} test months. For each pair of models we therefore averaged "
+        f"the error over the horizons of each window and tested the mean paired difference with a t "
+        f"test based on the equal-weighted cosine estimator of the long-run variance [@lazarus2018], "
+        f"with {rev['nu']} degrees of freedom. The 95% confidence intervals (95%CI) use the same standard error. A "
+        f"difference counts as confirmed when sMAPE and mean absolute error agree in sign and the "
+        f"larger of their two p values is below {rev['alpha']} after Holm adjustment [@holm1979] for the "
+        f"{crit['pares_total']} comparisons.",
+    )
+    body(
+        doc,
+        f"This criterion replaced our initial one after the initial results were known. The initial "
+        f"criterion, declared before the benchmark was run, resampled whole windows as if they were independent "
+        f"(B = {int(ci['sarima']['B']):,} bootstrap replicates) and required that the 95%CI of the sMAPE difference exclude "
+        f"zero and that the Diebold-Mariano test [@diebold1995], with the Harvey small-sample correction "
+        f"[@harvey1997], fall below {crit['alpha']} in at least {crit['min_horizontes']} of the "
+        f"{ba['horizonte']} horizons. In simulations with seven equally accurate models, it confirmed at "
+        f"least one false difference in {faixa_sim(v, 'v2')} of runs, against {faixa_sim(v, 'v3_nu_6')} "
+        f"for the revised criterion (Supplementary Table S3). The degrees of freedom were chosen by simulation, "
+        f"without using the mortality data. We report both criteria.",
     )
     if itv:
         body(
@@ -811,10 +816,11 @@ def build_texto(v: dict, autoria: dict | None = None) -> tuple[Document, int]:
     body(
         doc,
         "No formal protocol was published and the study was not registered. The model set and "
-        "the criterion for a confirmed difference were recorded in the project's issue tracker "
+        "the initial criterion for a confirmed difference were recorded in the project's issue tracker "
         "before the benchmark was run; the training cutoff was proposed there beforehand and "
         "logged as a decision immediately after the first run. A timestamped copy of these "
-        "records is in the repository.",
+        "records is in the repository. The revised criterion was written down before it was applied "
+        "to the mortality data.",
     )
 
     h(doc, "Results")
@@ -833,22 +839,23 @@ def build_texto(v: dict, autoria: dict | None = None) -> tuple[Document, int]:
     )
     body(
         doc,
-        f"Of the {crit['pares_total']} pairwise comparisons, {crit['pares_confirmados']} met the "
-        f"pre-declared criterion. The {crit['pares_total'] - crit['pares_confirmados']} that "
-        f"failed are not scattered at random (Table 2): no difference was confirmed among "
-        f"SARIMA, TimesFM and Prophet, none among linear trend, CatBoost, XGBoost and "
-        f"seasonal naive"
-        + (" (one of these, linear trend against XGBoost, depends on the machine; see "
-           "Discussion)" if rp and rp["pares_que_mudam"] else "")
-        + f", and every comparison between a member of the first set "
-        f"and a member of the second was confirmed. Five of the unconfirmed comparisons have a confidence "
-        f"interval excluding zero and fail only the horizon-wise condition, so a report based on "
-        f"the aggregate bootstrap alone would have presented a seven-way ranking instead of two "
-        f"groups.",
+        f"Of the {crit['pares_total']} pairwise comparisons, {len(g['confirmados'])} were confirmed "
+        f"(Table 2), all of them between two sets of models: SARIMA, TimesFM and Prophet on one side, and linear "
+        f"trend, CatBoost, XGBoost and seasonal naive on the other. No difference was confirmed within "
+        f"either set. Of the {g['entre']} comparisons between the sets, the two that were not confirmed were "
+        + " and ".join(f"{LABEL[modelos_do_par(x)[0]]} against the seasonal naive baseline (adjusted p = {x['p_holm']:.3f})" for x in g["fora"])
+        + f", so only SARIMA was confirmed to outperform that baseline. The initial criterion had confirmed "
+        f"all {crit['pares_confirmados']} comparisons between the sets and none within them.",
     )
     body(
         doc,
-        f"CatBoost and XGBoost were statistically indistinguishable from the seasonal naive "
+        f"The number of confirmed comparisons depended on the degrees of freedom of the test: "
+        f"{rev['confirmados']['agregado']['v3_nu_4']} with 4 and {rev['confirmados']['agregado']['v3_nu_8']} "
+        f"with 8, against {rev['confirmados']['agregado']['v3']} with {rev['nu']} (Supplementary Table S2).",
+    )
+    body(
+        doc,
+        f"No difference was confirmed between CatBoost or XGBoost and the seasonal naive "
         f"baseline. Their forecasts never exceeded the maximum value seen in the training "
         f"window (in {ext['catboost']['acima_do_max_treino']} and "
         f"{ext['xgboost']['acima_do_max_treino']} of {ext['catboost']['total']} forecasts, "
@@ -867,17 +874,19 @@ def build_texto(v: dict, autoria: dict | None = None) -> tuple[Document, int]:
         f"{n(sit['agregado']['smape_melhor'], 2)}% on the aggregate series "
         f"({n(sit['agregado']['media_mensal'])} deaths per month) to "
         f"{n(sit['prostata']['smape_melhor'], 2)}% for prostate cancer "
-        f"({n(sit['prostata']['media_mensal'])} per month), and the number of confirmed "
-        f"comparisons fell from {sit['pulmao']['pares_confirmados']} of "
-        f"{sit['pulmao']['pares_total']} for lung to {sit['prostata']['pares_confirmados']} of "
-        f"{sit['prostata']['pares_total']} for prostate, where no model met the criterion "
-        f"against the seasonal naive baseline. The ratio of observed to Poisson-expected sMAPE "
+        f"({n(sit['prostata']['media_mensal'])} per month), and fewer "
+        f"comparisons were confirmed: {sit['colorretal']['pares_confirmados']} of "
+        f"{sit['colorretal']['pares_total']} for colorectal cancer and none for lung, breast or prostate, against "
+        f"{sit['agregado']['pares_confirmados']} for the aggregate. No model was confirmed to outperform "
+        f"the seasonal naive baseline at any site. The ratio of observed to Poisson-expected sMAPE "
         f"stayed between {min(razoes):.2f} and {max(razoes):.2f} across the four sites, which "
         f"together account for {v['sitios_cobertura_pct']}% of cancer deaths, so the advantage "
         f"of the aggregate series is accounted for by its count size, with no evidence of error "
         f"cancellation between sites or of additional structural predictability (Figure 3; "
         f"Supplementary Figure S1).",
     )
+    if any(sit[s]["pares_confirmados"] for s in ("pulmao", "mama", "prostata")):
+        raise ValueError("vereditos por sitio mudaram: reescrever a frase")
     if itv:
         fx = itv["faixa_cobertura"]
         pos_lt = itv["posicao_wis"].index("linear_trend") + 1
@@ -923,10 +932,10 @@ def build_texto(v: dict, autoria: dict | None = None) -> tuple[Document, int]:
     h(doc, "Discussion")
     body(
         doc,
-        "Under a single backtesting protocol with uncertainty measured and a criterion fixed in "
-        "advance, no model of monthly cancer mortality in São Paulo State could be declared "
-        "best. What the data support is a step between models that represent the series and "
-        "models that do not, and within each side of that step the models tie.",
+        "Under a single backtesting protocol, no model of monthly cancer mortality in São Paulo "
+        "State could be declared best. The confirmed differences separate models that represent the "
+        "series from models that do not, and no difference was confirmed on either side of that "
+        "separation. The absence of a confirmed difference is not evidence of equal accuracy.",
     )
     body(
         doc,
@@ -935,9 +944,11 @@ def build_texto(v: dict, autoria: dict | None = None) -> tuple[Document, int]:
         "benchmarks are competitive [@makridakis2020], and with the known limitations of percentage-based error "
         "measures as a basis for cross-study comparison [@hyndman2006]. "
         "Our contribution lies in demonstrating, "
-        "through a pre-specified evaluation protocol, that reporting conventions common in applied epidemiological "
+        "through a single evaluation protocol, that reporting conventions common in applied epidemiological "
         "forecasting would have produced a different and less defensible conclusion on the same "
-        "data.",
+        "data. Our own initial criterion is an example. Declaring it in advance did not correct for the "
+        "overlap between windows or for the number of comparisons, and it would have reported that "
+        "every model of the first set outperformed the seasonal naive baseline.",
     )
     body(
         doc,
@@ -959,9 +970,12 @@ def build_texto(v: dict, autoria: dict | None = None) -> tuple[Document, int]:
         f"better death registration coverage than most of Brazil [@lima2014], so error rates "
         f"here are "
         f"probably optimistic relative to a national series. "
-        + (reproducao_frase(rp) if rp else "")
-        + serie_inteira_frase()
-        + f"Stratification was "
+        + (reproducao_frase(rp, rev) if rp else "")
+        + serie_inteira_frase(v)
+        + f"The criterion was revised after the initial results were known, and its verdicts are sensitive to the "
+        f"degrees of freedom of the test. With {ba['n_janelas']} overlapping windows the test has limited power, "
+        f"particularly by site. "
+        f"Stratification was "
         f"by site only and covered {v['sitios_cobertura_pct']}% of deaths, so no statement is "
         f"made about sex-specific trends or about the remaining sites. Finally, sMAPE was the "
         f"pre-declared metric. While this choice is inconsequential on a series with a stable "
@@ -973,15 +987,15 @@ def build_texto(v: dict, autoria: dict | None = None) -> tuple[Document, int]:
         "For cancer surveillance, these findings carry clear and actionable implications. A monthly "
         "forecast of aggregate cancer mortality in a large state is achievable with a "
         "conventional seasonal ARIMA, and neither a foundation model nor gradient boosting "
-        "improved on it here. Planning applications that need site-specific forecasts should "
-        "expect materially worse accuracy, and for the smallest site examined no method "
-        "outperformed repeating the previous year. Any deployment should be paired with "
+        "was shown to improve on it here. Planning applications that need site-specific forecasts should "
+        "expect materially worse accuracy, and at no site was a method confirmed to "
+        "outperform repeating the previous year. Any deployment should be paired with "
         "monitoring for regime change. The intervals did not widen in time to absorb the break, "
         "so interval coverage cannot serve as that monitoring signal on its own, and the models "
         "that fit the stable period best were the ones that failed hardest when the trend broke. "
         "In this series, model choice matters "
         "less than whether a trivial baseline was included and whether the criterion for a real "
-        "difference was fixed before the results were seen.",
+        "difference accounts for overlapping windows and multiple comparisons.",
     )
 
     if TEXTO_COM_DECLARACOES:
@@ -1029,8 +1043,8 @@ def build_tabelas(v: dict) -> Document:
     p = doc.add_paragraph()
     p.add_run(
         f"sMAPE: symmetric mean absolute percentage error; MAE: mean absolute error; RMSE: root "
-        f"mean squared error; 95%CI: 95% confidence interval from a block bootstrap resampling "
-        f"whole rolling-origin windows, B = {int(ci['sarima']['B']):,}. Forecast horizon "
+        f"mean squared error; 95%CI: 95% confidence interval with a standard error that accounts for "
+        f"overlapping windows (equal-weighted cosine estimator, {v['criterio_revisado']['nu']} degrees of freedom). Forecast horizon "
         f"{ba['horizonte']} months, minimum training length {ba['min_train']} months. All models "
         f"were evaluated on identical windows. Bold marks the lowest point estimate, which is "
         f"not the same as the best model (Table 2)."
@@ -1042,30 +1056,34 @@ def build_tabelas(v: dict) -> Document:
     r = p.add_run("Table 2")
     r.bold = True
     r.font.size = Pt(10)
-    nao = [x for x in crit["pares"] if not x["confirmado"]]
+    rev, g = v["criterio_revisado"], grupos_revisados(v)
+    inicial = {x["par"]: x for x in crit["pares"]}
     p = doc.add_paragraph()
     p.add_run(
-        f"The {len(nao)} of {crit['pares_total']} pairwise comparisons that did not meet the "
-        f"pre-declared criterion for a confirmed difference."
+        f"The {crit['pares_total']} pairwise comparisons under the initial and the revised "
+        f"criterion for a confirmed difference."
     ).font.size = Pt(9)
 
     rows = []
-    for x in nao:
-        a, b = x["par"].split("_menos_")
-        rows.append([f"{LABEL[a]} vs {LABEL[b]}", f"{x['diferenca']:.3f}", x["ic95"],
-                     "yes" if x["ic_exclui_zero"] else "no", x["dm_abaixo_alpha"]])
-    tabela(doc, ["Comparison", "sMAPE difference", "95%CI", "CI excludes zero",
-                 "DM below alpha"], rows)
+    for x in sorted(rev["pares"], key=lambda x: not entre_grupos(x)):
+        i = inicial[x["par"]]
+        a, b = modelos_do_par(x)
+        rows.append([f"{LABEL[a]} vs {LABEL[b]}", f"{x['diferenca']:.3f}", i["ic95"], i["dm_abaixo_alpha"],
+                     "yes" if i["confirmado"] else "no", x["ic95"],
+                     "<0.001" if x["p_holm"] < 0.001 else f"{x['p_holm']:.3f}",
+                     "yes" if x["veredito"] == "confirmado" else "no"])
+    tabela(doc, ["Comparison", "sMAPE difference", "Initial 95%CI", "DM below alpha", "Initial: confirmed",
+                 "Revised 95%CI", "Adjusted p", "Revised: confirmed"], rows)
     p = doc.add_paragraph()
     p.add_run(
-        f"sMAPE: symmetric mean absolute percentage error; 95%CI: 95% confidence interval from "
-        f"the block bootstrap; DM: Diebold-Mariano test with the Harvey small-sample correction, applied separately "
-        f"at each of the {ba['horizonte']} forecast horizons; alpha = {crit['alpha']}. A "
-        f"difference was pre-declared as confirmed only if the 95%CI excluded zero and DM fell "
-        f"below alpha in at least {crit['min_horizontes']} of {ba['horizonte']} horizons. The "
-        f"remaining {crit['pares_confirmados']} comparisons were confirmed and every one of them "
-        f"crosses the two groups described in the text. Five comparisons listed here have a "
-        f"confidence interval excluding zero and fail only the horizon-wise condition."
+        f"sMAPE: symmetric mean absolute percentage error, difference in percentage points; 95%CI: 95% confidence interval; DM: "
+        f"Diebold-Mariano test with the Harvey small-sample correction, number of the {ba['horizonte']} forecast "
+        f"horizons with p below alpha = {crit['alpha']}. Initial criterion: bootstrap of whole windows drawn "
+        f"independently, with the 95%CI excluding zero and DM below alpha in at least {crit['min_horizontes']} of "
+        f"{ba['horizonte']} horizons. Revised criterion: t test with the equal-weighted cosine estimator "
+        f"({rev['nu']} degrees of freedom); adjusted p is the larger p value of sMAPE and mean absolute error "
+        f"after Holm adjustment for the {crit['pares_total']} comparisons, confirmed below {rev['alpha']}. The first {g['entre']} "
+        f"comparisons are between the two sets of models described in the text and the others are within them."
     ).font.size = Pt(8)
 
     return doc
@@ -1170,6 +1188,36 @@ def build_suplementar(v: dict) -> Document:
         "by the sMAPE expected from Poisson counting noise alone, by tumour site, 2010-2019. "
         "Values near 1 indicate no difficulty beyond that implied by count size."
     ).font.size = Pt(9)
+
+    rev = v["criterio_revisado"]
+
+    def titulo(rotulo: str, texto: str) -> None:
+        doc.add_paragraph()
+        r = doc.add_paragraph().add_run(rotulo)
+        r.bold = True
+        r.font.size = Pt(10)
+        doc.add_paragraph().add_run(texto).font.size = Pt(9)
+
+    n_par = v["benchmark_agregado"]["criterio"]["pares_total"]
+    titulo("Supplementary Table S2",
+           f"Number of confirmed comparisons, of {n_par}, under the initial criterion and under the revised "
+           f"criterion with 4, {rev['nu']} and 8 degrees of freedom, by series.")
+    nomes = {"agregado": "All cancers, 2010-2019", **{s: f"{SITE_LABEL[s]}, 2010-2019" for s in SITES},
+             "serie_inteira": "All cancers, 2010-2023"}
+    tabela(doc, ["Series", "Initial", "Revised, 4", f"Revised, {rev['nu']} (main)", "Revised, 8"],
+           [[nomes[k], c["v2"], c["v3_nu_4"], c["v3"], c["v3_nu_8"]] for k, c in rev["confirmados"].items()])
+    sim = rev["simulacao"]
+    titulo("Supplementary Table S3",
+           f"Percentage of simulated comparisons of seven equally accurate models in which at least one of the "
+           f"{n_par} differences was confirmed, by autocorrelation of the forecast errors.")
+    tabela(doc, ["Autocorrelation", "Initial", "Revised, 4", f"Revised, {rev['nu']} (main)", "Revised, 8"],
+           [[c["autocorrelacao"], *(f"{100 * c[k]:.1f}" for k in ("v2", "v3_nu_4", "v3_nu_6", "v3_nu_8"))]
+            for c in sim["cenarios"]])
+    doc.add_paragraph().add_run(
+        f"{sim['replicas']:,} runs per row, with {v['benchmark_agregado']['n_janelas']} windows of "
+        f"{v['benchmark_agregado']['horizonte']} months. Every confirmed difference is false by construction, "
+        f"and the nominal level is {100 * rev['alpha']:.0f}%."
+    ).font.size = Pt(8)
     return doc
 
 

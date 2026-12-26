@@ -82,7 +82,16 @@ def main() -> None:
     esperar("min train", str(ba["min_train"]))
     esperar("horizonte", str(ba["horizonte"]))
     esperar("replicas do bootstrap", f"{int(ci['sarima']['B']):,}")
-    esperar("pares confirmados", str(crit["pares_confirmados"]))
+    esperar("pares confirmados, regra inicial", f"all {crit['pares_confirmados']} comparisons")
+    rev = v["criterio_revisado"]
+    esperar("pares confirmados, regra revisada", f"comparisons, {rev['confirmados']['agregado']['v3']} were confirmed")
+    for x in rev["pares"]:
+        esperar(f"IC revisado de {x['par']}", x["ic95"])
+        if x["p_holm"] >= 0.001:
+            esperar(f"p ajustado de {x['par']}", f"{x['p_holm']:.3f}")
+    for k in ("v2", "v3_nu_6"):
+        s = [c[k] for c in rev["simulacao"]["cenarios"]]
+        esperar(f"falsos positivos simulados {k}", f"{100 * min(s):.0f}% to {100 * max(s):.0f}%")
     esperar("pares totais", str(crit["pares_total"]))
     esperar("alpha do criterio", str(crit["alpha"]))
     esperar("min horizontes do criterio", str(crit["min_horizontes"]))
@@ -139,9 +148,6 @@ def main() -> None:
         esperar("sMAPE do XGBoost reproduzido", f"{rp['modelos']['xgboost']['smape_reproduzido']:.2f}")
         esperar("tolerancia dos outros seis modelos",
                 f"{math.ceil(rp['max_abs_dif_smape_sem_xgboost'] * 1000) / 1000:.3f}")
-        for p in rp["pares_que_mudam"]:
-            a, b = p["dm_reproduzido"].split("/")
-            esperar("DM do par que muda, reproduzido", f"{a} of {b}")
 
     vd_path = ROOT / "results" / "criterion_verdict_2010_2019_full.json"
     vd = json.loads(vd_path.read_text(encoding="utf-8"))
@@ -151,10 +157,7 @@ def main() -> None:
             esperar("criterio v2 nao muda veredito do agregado", f"none of the {len(vd['pares'])} verdicts",
                     "frase do criterio v2 cortada na revisao dos coautores (26/12/2026)")
 
-    si_path = ROOT / "results" / "serie_inteira_resumo.json"
-    if si_path.exists():
-        si = json.loads(si_path.read_text(encoding="utf-8"))
-        esperar("janelas da serie inteira", f"untreated ({si['janelas']} windows)")
+    esperar("janelas da serie inteira", f"untreated ({rev['janelas_serie_inteira']} windows)")
 
     exigidos = [(r, x) for r, x, fora in checagens if fora is None]
     cortados = [(r, x, fora) for r, x, fora in checagens if fora is not None]

@@ -28,6 +28,8 @@ import numpy as np
 import pandas as pd
 from matplotlib.lines import Line2D
 
+from onco_timeseries.uncertainty import ewc_teste
+
 ROOT = Path(__file__).resolve().parent.parent
 RESULTS = ROOT / "results"
 PAPER = ROOT / "paper"
@@ -120,6 +122,42 @@ def ci_por_modelo(path: Path) -> dict:
             "B": int(b.loc[m, "B"]),
         }
         for m in b.index
+    }
+
+
+def ci_ewc(pred_path: Path, ci: dict, nu: int) -> dict:
+    """IC95% do sMAPE por modelo com erro-padrao para janelas sobrepostas, no lugar do bootstrap."""
+    df = pd.read_csv(pred_path)
+    novo = {}
+    for m, d in ci.items():
+        g = df[df.model == m]
+        s = (200 * (g.y_pred - g.y_true).abs() / (g.y_true.abs() + g.y_pred.abs())).groupby(g.window).mean()
+        t = {k: float(x[0]) for k, x in ewc_teste(s.sort_index().to_numpy()[:, None], nu).items()}
+        if abs(t["media"] - d["point"]) > 1e-3:
+            raise ValueError(f"sMAPE de {m}: {t['media']} nas previsoes, {d['point']} no bootstrap")
+        novo[m] = {**d, "ci_low": t["low"], "ci_high": t["high"], "ci_width": t["high"] - t["low"]}
+    return novo
+
+
+def criterio_revisado() -> dict:
+    """Vereditos da regra revisada (scripts/apply_criterion_v3.py) e simulacao das duas regras."""
+    def le(nome):
+        return json.loads((RESULTS / nome).read_text(encoding="utf-8"))
+    series = {"agregado": "2010_2019_full", **{s: f"{s}_2010_2019" for s in SITES}, "serie_inteira": "2010_2023_full"}
+    d = {k: le(f"criterion_v3_{x}.json") for k, x in series.items()}
+    rep = le("reproducao/criterion_v3_mac10.json")
+    ver = {frozenset(q["par"].split("_menos_")): q["veredito"] for q in d["agregado"]["pares"]}
+    sim = le("criterio_v3_simulacao.json")
+    return {
+        "nu": d["agregado"]["criterio"]["nu"], "alpha": d["agregado"]["criterio"]["alpha"],
+        "pares": d["agregado"]["pares"], "pares_serie_inteira": d["serie_inteira"]["pares"],
+        "janelas_serie_inteira": d["serie_inteira"]["n_janelas"],
+        "confirmados": {k: x["confirmados"] for k, x in d.items()},
+        "reproducao": {"confirmados": rep["confirmados"]["v3"], "mudam": [
+            q["par"] for q in rep["pares"] if q["veredito"] != ver[frozenset(q["par"].split("_menos_"))]]},
+        "simulacao": {"replicas": sim["cenarios"][0]["replicas"], "cenarios": [
+            {"autocorrelacao": c["autocorrelacao"],
+             **{k: c[k]["ao_menos_um"] for k in ("v2", "v3_nu_4", "v3_nu_6", "v3_nu_8")}} for c in sim["cenarios"]]},
     }
 
 
@@ -238,15 +276,15 @@ def fig2_smape(v: dict) -> str:
 
     ax.set_yticks(y)
     ax.set_yticklabels([LABEL[m] for m in ordem], fontsize=9)
-    ax.set_xlabel("sMAPE (%), with 95% CI from block bootstrap over 55 rolling-origin windows")
-    ax.set_xlim(1.2, 3.95)
+    ax.set_xlabel("sMAPE (%), with 95% CI, over 55 rolling-origin windows")
+    ax.set_xlim(min(d["ci_low"] for d in ci.values()) - 0.2, max(d["ci_high"] for d in ci.values()) + 0.4)
     ax.tick_params(axis="y", length=0)
     # Legenda fora da area de plotagem: dentro dela, ela cobria a linha do
     # seasonal naive e escondia o rotulo do valor.
     ax.legend(
         handles=[
-            Line2D([], [], color=C_TOP, lw=2.4, label="Upper group (mutually indistinguishable)"),
-            Line2D([], [], color=C_BOTTOM, lw=2.4, label="Lower group (mutually indistinguishable)"),
+            Line2D([], [], color=C_TOP, lw=2.4, label="Upper group (no confirmed difference within it)"),
+            Line2D([], [], color=C_BOTTOM, lw=2.4, label="Lower group (no confirmed difference within it)"),
         ],
         frameon=False, fontsize=8.5, loc="upper center",
         bbox_to_anchor=(0.5, -0.16), ncol=2,
@@ -462,6 +500,8 @@ def main() -> None:
         RESULTS / "benchmark_onco_SP_2010_2019_full_metrics.csv",
     )
     ci = ci_por_modelo(RESULTS / "uncertainty_onco_SP_2010_2019_full_bootstrap_metrics.csv")
+    v["criterio_revisado"] = rev = criterio_revisado()
+    ci = ci_ewc(RESULTS / "benchmark_onco_SP_2010_2019_full_predictions.csv", ci, rev["nu"])
     veredito = json.loads((RESULTS / "criterion_verdict_2010_2019_full.json").read_text(encoding="utf-8"))
 
     v["benchmark_agregado"] = {
@@ -527,13 +567,15 @@ def main() -> None:
             vd = json.loads(
                 (RESULTS / f"criterion_verdict_{nome}_2010_2019.json").read_text(encoding="utf-8")
             )
-            d["pares_confirmados"] = sum(1 for p in vd["pares"] if p["confirmado"])
+            d["pares_confirmados_inicial"] = sum(1 for p in vd["pares"] if p["confirmado"])
+            d["pares_confirmados"] = rev["confirmados"][nome]["v3"]
             d["pares_total"] = len(vd["pares"])
             info = next(s for s in sitios_rep["sitios"] if s["sitio"] == nome)
             d["obitos"] = info["obitos"]
             d["cid"] = info["cid"]
         else:
-            d["pares_confirmados"] = v["benchmark_agregado"]["criterio"]["pares_confirmados"]
+            d["pares_confirmados_inicial"] = v["benchmark_agregado"]["criterio"]["pares_confirmados"]
+            d["pares_confirmados"] = rev["confirmados"]["agregado"]["v3"]
             d["pares_total"] = v["benchmark_agregado"]["criterio"]["pares_total"]
             d["obitos"] = v["coorte"]["obitos_por_cancer"]
         por_sitio[nome] = d

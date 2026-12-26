@@ -1,0 +1,356 @@
+{
+  "criterio": {
+    "versao": 3,
+    "alpha": 0.05,
+    "teste": "EWC",
+    "nu": 6,
+    "correcao": "Holm",
+    "decisao": "registrada em 2026-12-26, antes de rodar, depois dos resultados da v2"
+  },
+  "n_janelas": 55,
+  "n_pares": 21,
+  "confirmados": {
+    "v2": 13,
+    "v3": 10,
+    "v3_nu_4": 6,
+    "v3_nu_8": 12
+  },
+  "pares": [
+    {
+      "par": "seasonal_naive_menos_linear_trend",
+      "diferenca": 0.468,
+      "ic95": "[-0.352, 1.288]",
+      "p_smape": 0.21182065646309978,
+      "diferenca_mae": 18.843,
+      "ic95_mae": "[-15.870, 53.556]",
+      "p_mae": 0.23238042085824706,
+      "p_holm": 1.0,
+      "veredito": "nao_confirmado",
+      "veredito_v2": "nao_confirmado",
+      "sensibilidade": {
+        "nu_4": "nao_confirmado",
+        "nu_8": "nao_confirmado"
+      }
+    },
+    {
+      "par": "seasonal_naive_menos_sarima",
+      "diferenca": 1.711,
+      "ic95": "[0.813, 2.609]",
+      "p_smape": 0.0034634550537151086,
+      "diferenca_mae": 74.794,
+      "ic95_mae": "[36.902, 112.685]",
+      "p_mae": 0.002910497500722098,
+      "p_holm": 0.0415614606445813,
+      "veredito": "confirmado",
+      "veredito_v2": "confirmado",
+      "sensibilidade": {
+        "nu_4": "nao_confirmado",
+        "nu_8": "confirmado"
+      }
+    },
+    {
+      "par": "seasonal_naive_menos_prophet",
+      "diferenca": 1.523,
+      "ic95": "[0.525, 2.522]",
+      "p_smape": 0.0096871626520565,
+      "diferenca_mae": 66.639,
+      "ic95_mae": "[23.180, 110.098]",
+      "p_mae": 0.009486743164755349,
+      "p_holm": 0.096871626520565,
+      "veredito": "nao_confirmado",
+      "veredito_v2": "confirmado",
+      "sensibilidade": {
+        "nu_4": "nao_confirmado",
+        "nu_8": "confirmado"
+      }
+    },
+    {
+      "par": "seasonal_naive_menos_timesfm",
+      "diferenca": 1.558,
+      "ic95": "[0.655, 2.461]",
+      "p_smape": 0.005558666228478927,
+      "diferenca_mae": 68.174,
+      "ic95_mae": "[29.530, 106.818]",
+      "p_mae": 0.005000519591433681,
+      "p_holm": 0.0611453285132682,
+      "veredito": "nao_confirmado",
+      "veredito_v2": "confirmado",
+      "sensibilidade": {
+        "nu_4": "nao_confirmado",
+        "nu_8": "confirmado"
+      }
+    },
+    {
+      "par": "seasonal_naive_menos_xgboost",
+      "diferenca": 0.073,
+      "ic95": "[-0.501, 0.647]",
+      "p_smape": 0.7656862188697753,
+      "diferenca_mae": 2.024,
+      "ic95_mae": "[-22.984, 27.031]",
+      "p_mae": 0.8495810665568897,
+      "p_holm": 1.0,
+      "veredito": "nao_confirmado",
+      "veredito_v2": "nao_confirmado",
+      "sensibilidade": {
+        "nu_4": "nao_confirmado",
+        "nu_8": "nao_confirmado"
+      }
+    },
+    {
+      "par": "seasonal_naive_menos_catboost",
+      "diferenca": 0.197,
+      "ic95": "[-0.643, 1.037]",
+      "p_smape": 0.5865945753873726,
+      "diferenca_mae": 7.43,
+      "ic95_mae": "[-29.589, 44.450]",
+      "p_mae": 0.6407763197585356,
+      "p_holm": 1.0,
+      "veredito": "nao_confirmado",
+      "veredito_v2": "nao_confirmado",
+      "sensibilidade": {
+        "nu_4": "nao_confirmado",
+        "nu_8": "nao_confirmado"
+      }
+    },
+    {
+      "par": "linear_trend_menos_sarima",
+      "diferenca": 1.243,
+      "ic95": "[1.068, 1.418]",
+      "p_smape": 2.3218599078171794e-06,
+      "diferenca_mae": 55.95,
+      "ic95_mae": "[47.599, 64.302]",
+      "p_mae": 3.2813926017092412e-06,
+      "p_holm": 6.890924463589406e-05,
+      "veredito": "confirmado",
+      "veredito_v2": "confirmado",
+      "sensibilidade": {
+        "nu_4": "confirmado",
+        "nu_8": "confirmado"
+      }
+    },
+    {
+      "par": "linear_trend_menos_prophet",
+      "diferenca": 1.055,
+      "ic95": "[0.674, 1.436]",
+      "p_smape": 0.0005047693588443777,
+      "diferenca_mae": 47.796,
+      "ic95_mae": "[29.333, 66.259]",
+      "p_mae": 0.000724258220862231,
+      "p_holm": 0.010139615092071234,
+      "veredito": "confirmado",
+      "veredito_v2": "confirmado",
+      "sensibilidade": {
+        "nu_4": "confirmado",
+        "nu_8": "confirmado"
+      }
+    },
+    {
+      "par": "linear_trend_menos_timesfm",
+      "diferenca": 1.089,
+      "ic95": "[0.843, 1.336]",
+      "p_smape": 3.7096160290882894e-05,
+      "diferenca_mae": 49.331,
+      "ic95_mae": "[37.148, 61.514]",
+      "p_mae": 6.105586907394239e-05,
+      "p_holm": 0.0012211173814788477,
+      "veredito": "confirmado",
+      "veredito_v2": "confirmado",
+      "sensibilidade": {
+        "nu_4": "confirmado",
+        "nu_8": "confirmado"
+      }
+    },
+    {
+      "par": "linear_trend_menos_xgboost",
+      "diferenca": -0.395,
+      "ic95": "[-0.859, 0.068]",
+      "p_smape": 0.08209300720472731,
+      "diferenca_mae": -16.82,
+      "ic95_mae": "[-36.404, 2.765]",
+      "p_mae": 0.08031976857296771,
+      "p_holm": 0.7388370648425459,
+      "veredito": "nao_confirmado",
+      "veredito_v2": "confirmado",
+      "sensibilidade": {
+        "nu_4": "nao_confirmado",
+        "nu_8": "nao_confirmado"
+      }
+    },
+    {
+      "par": "linear_trend_menos_catboost",
+      "diferenca": -0.271,
+      "ic95": "[-0.782, 0.240]",
+      "p_smape": 0.24226489081755478,
+      "diferenca_mae": -11.413,
+      "ic95_mae": "[-33.949, 11.124]",
+      "p_mae": 0.26155849678748855,
+      "p_holm": 1.0,
+      "veredito": "nao_confirmado",
+      "veredito_v2": "nao_confirmado",
+      "sensibilidade": {
+        "nu_4": "nao_confirmado",
+        "nu_8": "nao_confirmado"
+      }
+    },
+    {
+      "par": "sarima_menos_prophet",
+      "diferenca": -0.187,
+      "ic95": "[-0.491, 0.117]",
+      "p_smape": 0.18216820329070935,
+      "diferenca_mae": -8.155,
+      "ic95_mae": "[-21.644, 5.335]",
+      "p_mae": 0.1895844965660834,
+      "p_holm": 1.0,
+      "veredito": "nao_confirmado",
+      "veredito_v2": "nao_confirmado",
+      "sensibilidade": {
+        "nu_4": "nao_confirmado",
+        "nu_8": "nao_confirmado"
+      }
+    },
+    {
+      "par": "sarima_menos_timesfm",
+      "diferenca": -0.153,
+      "ic95": "[-0.403, 0.096]",
+      "p_smape": 0.18377506034031474,
+      "diferenca_mae": -6.62,
+      "ic95_mae": "[-17.502, 4.262]",
+      "p_mae": 0.18718773570695071,
+      "p_holm": 1.0,
+      "veredito": "nao_confirmado",
+      "veredito_v2": "nao_confirmado",
+      "sensibilidade": {
+        "nu_4": "nao_confirmado",
+        "nu_8": "nao_confirmado"
+      }
+    },
+    {
+      "par": "sarima_menos_xgboost",
+      "diferenca": -1.638,
+      "ic95": "[-2.145, -1.130]",
+      "p_smape": 0.00021903185332952885,
+      "diferenca_mae": -72.77,
+      "ic95_mae": "[-93.075, -52.465]",
+      "p_mae": 0.00012183526627501618,
+      "p_holm": 0.0037235415066019903,
+      "veredito": "confirmado",
+      "veredito_v2": "confirmado",
+      "sensibilidade": {
+        "nu_4": "confirmado",
+        "nu_8": "confirmado"
+      }
+    },
+    {
+      "par": "sarima_menos_catboost",
+      "diferenca": -1.514,
+      "ic95": "[-2.046, -0.981]",
+      "p_smape": 0.0004382588498449319,
+      "diferenca_mae": -67.363,
+      "ic95_mae": "[-89.620, -45.107]",
+      "p_mae": 0.00031138684616480866,
+      "p_holm": 0.007012141597518911,
+      "veredito": "confirmado",
+      "veredito_v2": "confirmado",
+      "sensibilidade": {
+        "nu_4": "nao_confirmado",
+        "nu_8": "confirmado"
+      }
+    },
+    {
+      "par": "prophet_menos_timesfm",
+      "diferenca": 0.034,
+      "ic95": "[-0.222, 0.290]",
+      "p_smape": 0.7557090515266274,
+      "diferenca_mae": 1.535,
+      "ic95_mae": "[-10.055, 13.125]",
+      "p_mae": 0.756911196414356,
+      "p_holm": 1.0,
+      "veredito": "nao_confirmado",
+      "veredito_v2": "nao_confirmado",
+      "sensibilidade": {
+        "nu_4": "nao_confirmado",
+        "nu_8": "nao_confirmado"
+      }
+    },
+    {
+      "par": "prophet_menos_xgboost",
+      "diferenca": -1.45,
+      "ic95": "[-1.976, -0.924]",
+      "p_smape": 0.0005176891795326398,
+      "diferenca_mae": -64.615,
+      "ic95_mae": "[-87.287, -41.944]",
+      "p_mae": 0.00043219956985514736,
+      "p_holm": 0.007765337692989598,
+      "veredito": "confirmado",
+      "veredito_v2": "confirmado",
+      "sensibilidade": {
+        "nu_4": "nao_confirmado",
+        "nu_8": "confirmado"
+      }
+    },
+    {
+      "par": "prophet_menos_catboost",
+      "diferenca": -1.326,
+      "ic95": "[-1.872, -0.781]",
+      "p_smape": 0.0010081995824770366,
+      "diferenca_mae": -59.209,
+      "ic95_mae": "[-83.181, -35.237]",
+      "p_mae": 0.0009285272479052099,
+      "p_holm": 0.013106594572201476,
+      "veredito": "confirmado",
+      "veredito_v2": "confirmado",
+      "sensibilidade": {
+        "nu_4": "nao_confirmado",
+        "nu_8": "confirmado"
+      }
+    },
+    {
+      "par": "timesfm_menos_xgboost",
+      "diferenca": -1.484,
+      "ic95": "[-1.895, -1.074]",
+      "p_smape": 0.00011628594423409464,
+      "diferenca_mae": -66.15,
+      "ic95_mae": "[-82.884, -49.416]",
+      "p_mae": 6.999887446390388e-05,
+      "p_holm": 0.002209432940447798,
+      "veredito": "confirmado",
+      "veredito_v2": "confirmado",
+      "sensibilidade": {
+        "nu_4": "confirmado",
+        "nu_8": "confirmado"
+      }
+    },
+    {
+      "par": "timesfm_menos_catboost",
+      "diferenca": -1.36,
+      "ic95": "[-1.767, -0.954]",
+      "p_smape": 0.00017918634828497797,
+      "diferenca_mae": -60.744,
+      "ic95_mae": "[-77.997, -43.490]",
+      "p_mae": 0.00013465048932428407,
+      "p_holm": 0.0032253542691296033,
+      "veredito": "confirmado",
+      "veredito_v2": "confirmado",
+      "sensibilidade": {
+        "nu_4": "confirmado",
+        "nu_8": "confirmado"
+      }
+    },
+    {
+      "par": "xgboost_menos_catboost",
+      "diferenca": 0.124,
+      "ic95": "[-0.190, 0.438]",
+      "p_smape": 0.37112116521510524,
+      "diferenca_mae": 5.407,
+      "ic95_mae": "[-8.690, 19.503]",
+      "p_mae": 0.3842032339050154,
+      "p_holm": 1.0,
+      "veredito": "nao_confirmado",
+      "veredito_v2": "nao_confirmado",
+      "sensibilidade": {
+        "nu_4": "nao_confirmado",
+        "nu_8": "nao_confirmado"
+      }
+    }
+  ]
+}
