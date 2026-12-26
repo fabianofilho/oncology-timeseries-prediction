@@ -148,7 +148,8 @@ def main() -> None:
     if vd["criterio"].get("versao") == 2:
         mudam = sum(p["confirmado"] != p["confirmado_v1"] for p in vd["pares"])
         if mudam == 0:
-            esperar("criterio v2 nao muda veredito do agregado", f"none of the {len(vd['pares'])} verdicts")
+            esperar("criterio v2 nao muda veredito do agregado", f"none of the {len(vd['pares'])} verdicts",
+                    "frase do criterio v2 cortada na revisao dos coautores (26/12/2026)")
 
     si_path = ROOT / "results" / "serie_inteira_resumo.json"
     if si_path.exists():
