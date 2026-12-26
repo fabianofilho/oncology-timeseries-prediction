@@ -461,7 +461,7 @@ def resumos(v: dict) -> list[tuple[str, str, str, str]]:
         f"structural break, model fitting was restricted to the {n_treino} months of "
         f"2010-2019. We compared seven forecasting methods under one rolling-origin protocol, with "
         f"{n_jan} windows and {n_prev} forecasts each, and measured uncertainty by resampling "
-        f"whole windows. We declared, before seeing any result, that a difference between two models "
+        f"whole windows. Before inspecting any results, we specified that a difference between two models "
         f"would count as confirmed only if the confidence interval excluded zero and the horizon-wise test also "
         f"detected it. The classical seasonal model had the lowest percentage error, "
         f"{sa['point']:.2f}%. Based on the criterion, {n_conf} of the {n_par} pairwise comparisons "
@@ -470,8 +470,9 @@ def resumos(v: dict) -> list[tuple[str, str, str, str]]:
         f"or within the group that does not, while every comparison between the two groups was "
         f"confirmed. Boosted "
         f"trees did not beat the trivial "
-        f"comparator because they never forecast above the maximum already observed, while "
-        f"{pct_acima}% of test observations lie above it. No model can be declared best."
+        f"comparator because they cannot extrapolate beyond the observed historical maximum, "
+        f"which {pct_acima}% of test observations exceeded. Ultimately, no single model can be "
+        f"declared best, underscoring that point-error rankings alone are insufficient."
     )
     return [
         ("Abstract", en, "Neoplasms; Mortality; Forecasting; Information Systems", "Keywords: "),
@@ -486,28 +487,6 @@ def carrega_reproducao() -> dict | None:
     """Reproducao em outra maquina (scripts/compare_reproduction.py), se existir."""
     p = ROOT / "results" / "reproducao_benchmark.json"
     return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
-
-
-def carrega_veredito_v2() -> dict | None:
-    """Veredito do agregado com o criterio v2 (LAB-135), se ja tiver sido regerado."""
-    p = ROOT / "results" / "criterion_verdict_2010_2019_full.json"
-    d = json.loads(p.read_text(encoding="utf-8"))
-    return d if d["criterio"].get("versao") == 2 else None
-
-
-def robustez_frase(vd: dict | None) -> str:
-    """Frase das Limitacoes: o criterio v2 muda quantos vereditos do agregado."""
-    if not vd:
-        return ""
-    pares = vd["pares"]
-    mudam = sum(p["confirmado"] != p["confirmado_v1"] for p in pares)
-    disc = sum(p["veredito"] == "discordante" for p in pares)
-    if mudam == 0 and disc == 0:
-        return (f" Requiring, in addition, that mean absolute error agree in direction, a "
-                f"stricter rule adopted later in this project for surge-driven series, changes "
-                f"none of the {len(pares)} verdicts.")
-    return (f" Requiring, in addition, that mean absolute error agree in direction changes "
-            f"{mudam} of the {len(pares)} verdicts and leaves {disc} discordant.")
 
 
 def serie_inteira_frase() -> str:
@@ -536,8 +515,7 @@ def serie_inteira_frase() -> str:
     return (
         f"Rerunning the same protocol on the whole 2010-2023 series with the pandemic left "
         f"untreated ({serie} windows) kept every between-group comparison confirmed, but "
-        f"separated {sozinho} from {a} and {b}, which remained tied; the tie within the upper "
-        f"group holds for the stable regime only. "
+        f"separated {sozinho} from {a} and {b}, which remained tied. "
     )
 
 
@@ -578,7 +556,7 @@ def reproducao_frase(rp: dict) -> str:
     x = rp["modelos"]["xgboost"]
     outros = math.ceil(rp["max_abs_dif_smape_sem_xgboost"] * 1000) / 1000
     texto = (
-        f"XGBoost forecasts are not reproducible across machines: rerunning the benchmark on "
+        f"XGBoost forecasts are not reproducible across machines, and rerunning the benchmark on "
         f"a different computer moved its sMAPE from {x['smape_publicado']:.2f}% to "
         f"{x['smape_reproduzido']:.2f}%, while the other six models reproduced to within "
         f"{outros:.3f} percentage points. "
@@ -592,9 +570,7 @@ def reproducao_frase(rp: dict) -> str:
         return texto + (
             f"This moved one verdict: linear trend against XGBoost, which failed the "
             f"horizon-wise condition in the reported run ({pub[0]} of {pub[1]} horizons), met "
-            f"it on the second machine ({rep[0]} of {rep[1]}). That comparison sits at the "
-            f"boundary of the criterion, and the two-group pattern holds on both machines "
-            f"except for it. "
+            f"it on the second machine ({rep[0]} of {rep[1]}). "
         )
     raise ValueError("mais de um veredito muda na reproducao: reescrever a frase a mao")
 
@@ -684,7 +660,7 @@ def build_texto(v: dict, autoria: dict | None = None) -> tuple[Document, int]:
         "We compared seven forecasters of monthly cancer mortality in São Paulo State under a "
         "single rolling-origin protocol, including two deliberately trivial baselines, with "
         "uncertainty measured by block bootstrap and a criterion for a confirmed difference "
-        "declared before any result was inspected. We additionally asked whether the accuracy "
+        "declared before any result was inspected. We additionally tested whether the accuracy "
         "observed on the aggregate series survives stratification by tumour site, and how each "
         "model behaves when the data-generating regime shifts.",
     )
@@ -703,9 +679,8 @@ def build_texto(v: dict, autoria: dict | None = None) -> tuple[Document, int]:
     body(
         doc,
         f"We used the Mortality Information System, distributed by the Department of "
-        f"Informatics of the Brazilian Unified National Health System (DataSUS), by state of "
-        f"residence, "
-        f"restricted to São Paulo State for {co['anos'][0]} to {co['anos'][1]}. Annual files "
+        f"Informatics of the Brazilian Unified National Health System (DataSUS) of São Paulo "
+        f"State for {co['anos'][0]} to {co['anos'][1]}. Annual files "
         f"were downloaded from the DataSUS "
         f"public server and decoded locally. The outcome was the monthly count of deaths whose "
         f"underlying cause carried an ICD-10 code beginning with \"{co['cid_prefixo']}\", that "
@@ -819,13 +794,13 @@ def build_texto(v: dict, autoria: dict | None = None) -> tuple[Document, int]:
     )
     body(
         doc,
-        f"Analyses used Python with pandas, statsmodels, scikit-learn, skforecast, Prophet, "
-        f"XGBoost, CatBoost and TimesFM. The analysis code, including the scripts that produce "
+        f"Analyses used Python, including the packages pandas, statsmodels, "
+        f"scikit-learn, skforecast, Prophet, "
+        f"XGBoost, CatBoost, and TimesFM. The analysis code, including the scripts that produce "
         f"every table and figure, was written with an AI coding assistant (Claude, Anthropic); "
         f"the tool did not create or edit any table or figure directly, and the authors "
-        f"reviewed all of its output. Every table, figure and number reported here "
-        f"is generated by a single script from the raw forecast files, and the manuscript is "
-        f"checked against that script's output rather than against transcription. Code and the "
+        f"reviewed all of its code. Every table, figure and number reported here "
+        f"was generated by a single script from the raw forecast files. Code and the "
         f"aggregated series are available at "
         f"https://github.com/fabianofilho/oncology-timeseries-prediction (commit {v['_commit']}). "
         f"Individual death records are not redistributed and the aggregated series contains no "
@@ -958,48 +933,44 @@ def build_texto(v: dict, autoria: dict | None = None) -> tuple[Document, int]:
         "This is consistent with the recurring finding of large forecasting competitions that "
         "the relationship between method complexity and accuracy is weak and that simple "
         "benchmarks are competitive [@makridakis2020], and with the known limitations of percentage-based error "
-        "measures as a basis for cross-study comparison [@hyndman2006]. Our contribution is not a new method "
-        "but a demonstration that reporting conventions common in applied epidemiological "
+        "measures as a basis for cross-study comparison [@hyndman2006]. "
+        "Our contribution lies in demonstrating, "
+        "through a pre-specified evaluation protocol, that reporting conventions common in applied epidemiological "
         "forecasting would have produced a different and less defensible conclusion on the same "
         "data.",
     )
     body(
         doc,
-        "Two mechanisms explain the results. The failure of gradient boosting is structural "
-        "rather than a matter of tuning: a recursive tree ensemble predicts an average of "
+        "Two mechanisms explain the results. First, the failure of gradient boosting is structural "
+        "rather than a matter of tuning. A recursive tree ensemble predicts an average of "
         "leaves fitted in the training window, so it cannot exceed the observed range, and in a "
         "series rising almost monotonically it was asked to do so for more than a quarter of "
-        "the test observations. The low error on the aggregate series is likewise a property of "
-        "the data rather than of the models: relative error falls with count size, and once "
+        "the test observations. Second, the low error on the aggregate series is likewise a property of "
+        "the data rather than of the models. Relative error falls with count size, and once "
         "that is accounted for, no site was harder than its count implies.",
     )
     body(
         doc,
         f"Several limitations bound these conclusions. Our counts reproduce the official "
         f"deaths-by-residence figures exactly, so extraction error is ruled out, but that "
-        f"agreement says nothing about the underlying registration: if coding practice for "
+        f"agreement says nothing about the underlying registration. If coding practice for "
         f"ill-defined cancer sites changed over the period, our series would carry that drift "
         f"and every model would inherit it. The analysis covers one state, and São Paulo has "
         f"better death registration coverage than most of Brazil [@lima2014], so error rates "
         f"here are "
-        f"probably optimistic relative to a national series. Hyperparameters were fixed rather "
-        f"than tuned, which understates the attainable accuracy of the boosting models, although "
-        f"it cannot remove their extrapolation ceiling. "
+        f"probably optimistic relative to a national series. "
         + (reproducao_frase(rp) if rp else "")
-        + f"The regime-shift test rests on a single "
-        f"origin and therefore has no uncertainty measure; it is descriptive and should not be "
-        f"read as evidence that the naive baseline is more robust in general. "
         + serie_inteira_frase()
         + f"Stratification was "
         f"by site only and covered {v['sitios_cobertura_pct']}% of deaths, so no statement is "
         f"made about sex-specific trends or about the remaining sites. Finally, sMAPE was the "
-        f"pre-declared metric; on a series with a stable level this choice is inconsequential, "
-        f"since mean absolute error agrees with it here, but it would matter on a surge-driven "
-        f"series." + robustez_frase(carrega_veredito_v2()),
+        f"pre-declared metric. While this choice is inconsequential on a series with a stable "
+        f"level where mean absolute error yields the same conclusions, it would matter on "
+        f"surge-driven series.",
     )
     body(
         doc,
-        "For cancer surveillance the practical implication is narrow and concrete. A monthly "
+        "For cancer surveillance, these findings carry clear and actionable implications. A monthly "
         "forecast of aggregate cancer mortality in a large state is achievable with a "
         "conventional seasonal ARIMA, and neither a foundation model nor gradient boosting "
         "improved on it here. Planning applications that need site-specific forecasts should "

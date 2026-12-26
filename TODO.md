@@ -14,7 +14,8 @@ Previsão de mortalidade mensal por neoplasia maligna (SIM/DataSUS, SP) com 7 mo
 - [x] **Leitura da simulação LAB-237** (22/12/2026): 14 níveis completos, sem falha de modelo. Resultado e limites no comentário de 22/12 da issue.
 
 ### EM PROGRESSO (parado aqui, para retomar)
-- [ ] **Escolher a nova revista.** Depende do ok dos coautores. Com a revista definida, gravar as regras dela em `paper/revista.md` (ainda não existe).
+- [x] **Revisão de coautor aplicada ao texto** (26/12/2026).
+- [ ] **Gravar as regras da nova revista em `paper/revista.md`** (ainda não existe). A escolha está no painel privado dos papers. O resumo tem 256 palavras, 6 acima do limite da CSP que o build ainda usa.
   - **Como retomar:** na raiz do repositório, `git log --oneline -5 && sed -n 248,295p PROGRESS.md`. Lembrete do PROGRESS.md: `make paper` não roda numa máquina nova sem antes `make extract-sim`.
 
 ### PROXIMOS PASSOS NA ORDEM
