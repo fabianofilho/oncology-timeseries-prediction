@@ -104,6 +104,7 @@ paper:
 	$(ACTIVATE) && PYTHONPATH=src $(PYTHON) scripts/build_paper_assets.py
 	$(ACTIVATE) && PYTHONPATH=src $(PYTHON) scripts/build_csp_submission.py
 	$(ACTIVATE) && PYTHONPATH=src $(PYTHON) scripts/check_docx_numbers.py
+	$(ACTIVATE) && PYTHONPATH=src $(PYTHON) scripts/build_cancer_epidemiology.py
 
 .PHONY: crosscheck
 

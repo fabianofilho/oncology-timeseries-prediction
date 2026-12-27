@@ -140,6 +140,8 @@ ORDINAL = {1: "first", 2: "second", 3: "third", 4: "fourth", 5: "fifth", 6: "six
 CITE = re.compile(r" ?\[@([a-z0-9]+(?:,@[a-z0-9]+)*)\]")
 # ordem de primeira citacao; build_texto() zera no inicio
 CITADAS: list[str] = []
+# "sobrescrito" e o que a CSP pede; build_cancer_epidemiology.py usa "colchetes".
+ESTILO_CITACAO = "sobrescrito"
 
 
 # --------------------------------------------------------------------------- #
@@ -206,7 +208,10 @@ def cite_runs(p, text, ordem):
             if chave not in ordem:
                 ordem.append(chave)
             numeros.append(str(ordem.index(chave) + 1))
-        p.add_run(",".join(numeros)).font.superscript = True
+        if ESTILO_CITACAO == "colchetes":
+            p.add_run(f" [{','.join(numeros)}]")
+        else:
+            p.add_run(",".join(numeros)).font.superscript = True
         pos = m.end()
     p.add_run(text[pos:])
 
@@ -573,8 +578,9 @@ def reproducao_frase(rp: dict, rev: dict) -> str:
     return texto + "No verdict under the revised criterion changed. "
 
 
-def build_texto(v: dict, autoria: dict | None = None) -> tuple[Document, int]:
-    autoria = autoria if autoria is not None else carrega_autoria()
+def escreve_corpo(doc, v: dict, conclusoes: bool = False) -> None:
+    """Introduction a Discussion, iguais em toda revista. `conclusoes` separa o ultimo
+    paragrafo da Discussion numa secao Conclusions."""
     co, ba = v["coorte"], v["benchmark_agregado"]
     ci, met, crit = ba["ci_smape"], ba["metricas"], ba["criterio"]
     ext, tend, sit, reg = v["extrapolacao"], v["tendencia_pre_pandemia"], v["sitios"], v["teste_regime"]
@@ -582,36 +588,11 @@ def build_texto(v: dict, autoria: dict | None = None) -> tuple[Document, int]:
     rm = reg["por_modelo"]
     cross = v["conferencia_tabnet"]
     itv = v["intervalos"]
-    CITADAS.clear()
     # Reproducao em outra maquina (scripts/compare_reproduction.py). Opcional: sem o
     # arquivo, o texto volta a ser o de antes.
     rp_path = ROOT / "results" / "reproducao_benchmark.json"
     rp = json.loads(rp_path.read_text(encoding="utf-8")) if rp_path.exists() else None
     razoes = [sit[s]["obs_sobre_poisson"] for s in SITES]
-
-    doc = base_doc()
-    add_line_numbers(doc.sections[0])
-    add_page_numbers(doc.sections[0])
-
-    p = doc.add_paragraph()
-    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    r = p.add_run(TITULO)
-    r.bold = True
-    r.font.size = Pt(14)
-
-    # Desde 23/10 (decisao do Fabiano): o arquivo de texto da CSP leva so corpo e
-    # referencias (passo 2 do passo-passo-ojs). Autoria e declaracoes vao no formulario,
-    # pela ficha CSP_formulario_submissao.md. TEXTO_COM_DECLARACOES=True volta ao antigo.
-    if TEXTO_COM_DECLARACOES:
-        bloco_autores(doc, autoria)
-
-    # Um resumo so, em ingles, ate 250 palavras, nao estruturado, como a CSP pede.
-    for titulo, corpo, chaves, rot in resumos(v):
-        h(doc, titulo)
-        body(doc, corpo)
-        par = doc.add_paragraph()
-        par.add_run(rot).bold = True
-        par.add_run(chaves)
 
     h(doc, "Introduction")
     p = body(
@@ -982,6 +963,8 @@ def build_texto(v: dict, autoria: dict | None = None) -> tuple[Document, int]:
         f"level where mean absolute error yields the same conclusions, it would matter on "
         f"surge-driven series.",
     )
+    if conclusoes:
+        h(doc, "Conclusions")
     body(
         doc,
         "For cancer surveillance, these findings carry clear and actionable implications. A monthly "
@@ -997,6 +980,38 @@ def build_texto(v: dict, autoria: dict | None = None) -> tuple[Document, int]:
         "less than whether a trivial baseline was included and whether the criterion for a real "
         "difference accounts for overlapping windows and multiple comparisons.",
     )
+
+
+def build_texto(v: dict, autoria: dict | None = None) -> tuple[Document, int]:
+    autoria = autoria if autoria is not None else carrega_autoria()
+    itv = v["intervalos"]
+    CITADAS.clear()
+
+    doc = base_doc()
+    add_line_numbers(doc.sections[0])
+    add_page_numbers(doc.sections[0])
+
+    p = doc.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    r = p.add_run(TITULO)
+    r.bold = True
+    r.font.size = Pt(14)
+
+    # Desde 23/10 (decisao do Fabiano): o arquivo de texto da CSP leva so corpo e
+    # referencias (passo 2 do passo-passo-ojs). Autoria e declaracoes vao no formulario,
+    # pela ficha CSP_formulario_submissao.md. TEXTO_COM_DECLARACOES=True volta ao antigo.
+    if TEXTO_COM_DECLARACOES:
+        bloco_autores(doc, autoria)
+
+    # Um resumo so, em ingles, ate 250 palavras, nao estruturado, como a CSP pede.
+    for titulo, corpo, chaves, rot in resumos(v):
+        h(doc, titulo)
+        body(doc, corpo)
+        par = doc.add_paragraph()
+        par.add_run(rot).bold = True
+        par.add_run(chaves)
+
+    escreve_corpo(doc, v)
 
     if TEXTO_COM_DECLARACOES:
         h(doc, "Additional information")

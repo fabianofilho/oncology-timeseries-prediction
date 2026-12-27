@@ -15,12 +15,13 @@ Previsão de mortalidade mensal por neoplasia maligna (SIM/DataSUS, SP) com 7 mo
 
 ### EM PROGRESSO (parado aqui, para retomar)
 - [x] **Revisão de coautor aplicada ao texto** (26/12/2026).
-- [ ] **Gravar as regras da nova revista em `paper/revista.md`** (ainda não existe). A escolha está no painel privado dos papers. O resumo tem 256 palavras, 6 acima do limite da CSP que o build ainda usa.
+- [x] **Regras da nova revista em `paper/revista.md`** (26/12/2026). Conferidas só por trechos do guia; a lista do que falta conferir está no arquivo.
   - **Como retomar:** na raiz do repositório, `git log --oneline -5 && sed -n 248,295p PROGRESS.md`. Lembrete do PROGRESS.md: `make paper` não roda numa máquina nova sem antes `make extract-sim`.
 
 ### PROXIMOS PASSOS NA ORDEM
 - [ ] **Rever a análise estatística antes de submeter de novo.** Declarar o critério antes de rodar, como nas análises anteriores. Os pontos a rever ficam no painel privado dos papers.
-- [ ] **Adaptar o pacote à nova revista**: hoje `scripts/build_csp_submission.py` segue os limites da CSP. No novo texto, citar o commit público (rodar `make paper`) e o DOI 10.5281/zenodo.23621140.
+- [x] **Pacote no formato da Cancer Epidemiology** (26/12/2026): `scripts/build_cancer_epidemiology.py`, com o mesmo corpo de texto do pacote anterior.
+- [ ] **Antes de submeter:** abrir o guia no navegador e fechar a lista "Não verificado no guia" de `paper/revista.md`, ter a aprovação de todos os autores a esta versão, tirar o [PENDING] da carta e rodar `make paper` para citar o commit público final.
 - [ ] **Confirmar as 4 figuras no Drive** (as 3 do artigo e a da Comunicação Breve), item 0 dos próximos passos do PROGRESS.md. Não foi conferido se já foi feito (a conferir).
 - [ ] **Decidir o artigo da simulação (LAB-237)**: rever o critério de comparação, repetir o protocolo em cardiovascular e dengue e combinar com os coautores antes de escrever.
 - [ ] **Comunicação Breve sobre pulmão por sexo (LAB-182)**: depois do artigo principal; regerar com `python scripts/build_sexo_cb.py` (PROGRESS.md, "Fora do manuscrito atual, sem prazo").
